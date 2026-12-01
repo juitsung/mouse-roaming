@@ -53,6 +53,7 @@ pub struct MouseRoamingGui {
     manual_connect_addr: String,
     manual_bluetooth_addr: String,
     window_visible: bool,
+    quitting: bool,
     status_banner: Option<String>,
     drag_layout: Option<DragLayoutState>,
 }
@@ -62,6 +63,7 @@ impl MouseRoamingGui {
         cc: &eframe::CreationContext<'_>,
         engine: EngineHandle,
         tray: Option<AppTray>,
+        initial_visible: bool,
     ) -> Self {
         configure_fonts(&cc.egui_ctx);
         configure_style(&cc.egui_ctx);
@@ -92,7 +94,8 @@ impl MouseRoamingGui {
             draft_config,
             manual_connect_addr,
             manual_bluetooth_addr,
-            window_visible: true,
+            window_visible: initial_visible,
+            quitting: false,
             status_banner: None,
             drag_layout: None,
         }
@@ -118,6 +121,7 @@ impl MouseRoamingGui {
                     self.engine.send(EngineCommand::ManualSwitch(None));
                 }
                 TrayAction::Quit => {
+                    self.quitting = true;
                     self.engine.shutdown();
                     ctx.send_viewport_cmd(egui::ViewportCommand::Close);
                 }
@@ -139,7 +143,8 @@ impl eframe::App for MouseRoamingGui {
         }
 
         // When window close is requested ([X]), cancel exit and hide to background tray / menu bar
-        if ctx.input(|i| i.viewport().close_requested()) {
+        // unless the user explicitly clicked Quit in the tray menu.
+        if !self.quitting && ctx.input(|i| i.viewport().close_requested()) {
             ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
             self.window_visible = false;
             ctx.send_viewport_cmd(egui::ViewportCommand::Visible(false));
@@ -1479,6 +1484,10 @@ impl MouseRoamingGui {
             ui.checkbox(
                 &mut self.draft_config.auto_start_service,
                 "啟動應用程式時自動開始服務",
+            );
+            ui.checkbox(
+                &mut self.draft_config.start_minimized,
+                "啟動應用程式時直接縮小常駐背景（系統匣／選單列）",
             );
 
             ui.add_space(6.0);

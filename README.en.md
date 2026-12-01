@@ -39,20 +39,34 @@ MouseRoaming is a high-performance, low-latency, seamless cross-platform mouse, 
 
 ### Build & Run
 
-#### Option 1: Standard GUI
+#### Option 1: Windows Installer (Recommended on Windows)
+- Download and run `MouseRoaming-Setup-<version>-x64.exe` (multi-language wizard in Traditional Chinese / Simplified Chinese / English, optional launch at Windows sign-in minimized to the system tray, automatic Windows Defender Firewall allow rule, and clean uninstaller), or extract the portable archive `MouseRoaming-<version>-windows-x64-portable.zip`.
+- Build the Windows installer and portable ZIP locally (requires [Inno Setup 6](https://jrsoftware.org/isinfo.php), installable via `winget install --id JRSoftware.InnoSetup -e`):
+```powershell
+.\scripts\build-windows-installer.ps1
+# Outputs in dist\:
+# - MouseRoaming-Setup-<version>-x64.exe
+# - MouseRoaming-<version>-windows-x64-portable.zip
+# - SHA256SUMS.txt
+```
+
+#### Option 2: Standard GUI
 ```bash
 cargo build --release
 # Run binary
 ./target/release/mouseroaming
 ```
 
-#### Option 2: CLI / Daemon Mode
+#### Option 3: CLI / Daemon Mode
 ```bash
 # Run as Server (share physical mouse & keyboard)
 mouseroaming --role server --port 24850
 
 # Run as Client (controlled by Server)
 mouseroaming --role client --connect 192.168.1.100:24850
+
+# Start directly minimized in the system tray / menu bar
+mouseroaming --minimized
 
 # Headless / Background service (no GUI)
 mouseroaming --headless --role client --connect 192.168.1.100:24850

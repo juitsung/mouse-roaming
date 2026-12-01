@@ -12,6 +12,12 @@
 ## [Unreleased]
 
 ### ✨ 新增功能 (Added)
+- **Windows 完整安裝包與自動化封裝流程 (Windows Installer & Packaging)**：
+  - 新增 Inno Setup 6 安裝腳本（`installer/windows/mouseroaming.iss`），支援繁體中文、簡體中文與英文介面、品牌視覺精靈畫面、單一 AppId 平滑升級與完整反安裝（含選填移除個人設定與 TLS 憑證）。
+  - 支援安裝時自動新增 Windows Defender 防火牆放行規則（移除時自動清理）與「Windows 登入時自動啟動並常駐系統匣（`--minimized`）」選項。
+  - 更新 `build.rs` 於編譯期間動態透過 Windows SDK `rc.exe` 嵌入執行檔 PE 版本資訊（產品名稱、檔案版本、版權聲明）與應用程式圖示，並新增 Windows 實例 Mutex 讓升級／反安裝可安全關閉背景常駐程式。
+  - 新增 `--minimized` 命令列參數與設定頁「啟動應用程式時直接縮小常駐背景」選項，同時修復由系統匣點選結束時被關閉事件攔截的問題。
+  - 新增 `scripts/build-windows-installer.ps1` 一鍵產出 `.exe` 安裝程式、免安裝 Portable `.zip` 與 `SHA256SUMS.txt`，並新增 `.github/workflows/release-windows.yml` 自動建置與發布工作流程。
 - **連線通知與主機審核機制 (Connection Notification & Approval)**：
   - 新增連線審核模式：預設啟用新連線審核，未經允許前攔截暫緩連線握手。
   - **桌面通知與提示音 (Native Notification & Sound)**：新連線請求、連線成功與斷線時即時發送桌面通知；Windows 呼叫 `MessageBeep`，macOS 呼叫 `afplay Glass.aiff` 發出提示音。

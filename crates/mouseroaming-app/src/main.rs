@@ -29,6 +29,10 @@ struct Args {
     #[arg(long)]
     headless: bool,
 
+    /// Start minimized in the system tray / menu bar (used for OS auto-start)
+    #[arg(long)]
+    minimized: bool,
+
     /// Override role (server or client)
     #[arg(long, value_enum)]
     role: Option<CliRole>,
@@ -72,6 +76,12 @@ fn main() -> Result<()> {
         .init();
 
     let args = Args::parse();
+
+    // Hold a named Windows mutex so the Windows installer/uninstaller (Inno Setup AppMutex)
+    // can reliably detect a running MouseRoaming process.
+    #[cfg(target_os = "windows")]
+    let _instance_mutex = WindowsAppMutex::acquire("MouseRoamingAppMutex");
+
     let config_dir = args
         .config_dir
         .unwrap_or_else(AppConfig::default_config_dir);
@@ -118,6 +128,7 @@ fn main() -> Result<()> {
         return Ok(());
     }
 
+    let start_minimized = args.minimized || config.start_minimized;
     let handle = MouseRoamingEngine::spawn(rt.handle(), backend, config, options)?;
 
     let app_tray = match tray::AppTray::try_new() {
@@ -128,10 +139,14 @@ fn main() -> Result<()> {
         }
     };
 
+    // Only honor start_minimized when a system tray icon is available so the user can reopen it
+    let start_hidden = start_minimized && app_tray.is_some();
+
     let mut viewport = eframe::egui::ViewportBuilder::default()
         .with_title("MouseRoaming — 跨 Windows / macOS 滑鼠共享")
         .with_inner_size([820.0, 640.0])
-        .with_min_inner_size([680.0, 520.0]);
+        .with_min_inner_size([680.0, 520.0])
+        .with_visible(!start_hidden);
 
     if let Ok(icon_data) = eframe::icon_data::from_png_bytes(include_bytes!("../../../assets/icon.png")) {
         viewport = viewport.with_icon(icon_data);
@@ -146,10 +161,60 @@ fn main() -> Result<()> {
     eframe::run_native(
         "MouseRoaming",
         native_options,
-        Box::new(move |cc| Ok(Box::new(gui::MouseRoamingGui::new(cc, handle, app_tray)))),
+        Box::new(move |cc| {
+            Ok(Box::new(gui::MouseRoamingGui::new(
+                cc,
+                handle,
+                app_tray,
+                !start_hidden,
+            )))
+        }),
     )
     .map_err(|e| anyhow::anyhow!("eframe error: {e}"))?;
 
     engine_for_exit.shutdown();
     Ok(())
+}
+
+#[cfg(target_os = "windows")]
+struct WindowsAppMutex(*mut std::ffi::c_void);
+
+#[cfg(target_os = "windows")]
+impl WindowsAppMutex {
+    fn acquire(name: &str) -> Option<Self> {
+        use std::ffi::c_void;
+        use std::iter::once;
+
+        extern "system" {
+            fn CreateMutexW(
+                lp_mutex_attributes: *const c_void,
+                b_initial_owner: i32,
+                lp_name: *const u16,
+            ) -> *mut c_void;
+        }
+
+        let wide: Vec<u16> = name.encode_utf16().chain(once(0)).collect();
+        // Safety: wide is null-terminated UTF-16 and we only keep the returned OS handle.
+        let handle = unsafe { CreateMutexW(std::ptr::null(), 0, wide.as_ptr()) };
+        if handle.is_null() {
+            None
+        } else {
+            Some(Self(handle))
+        }
+    }
+}
+
+#[cfg(target_os = "windows")]
+impl Drop for WindowsAppMutex {
+    fn drop(&mut self) {
+        use std::ffi::c_void;
+
+        extern "system" {
+            fn CloseHandle(h_object: *mut c_void) -> i32;
+        }
+
+        unsafe {
+            CloseHandle(self.0);
+        }
+    }
 }

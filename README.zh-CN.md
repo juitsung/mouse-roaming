@@ -39,20 +39,34 @@ MouseRoaming 是一套专为 **Windows 11** 与 **macOS** 设计的高性能、�
 
 ### 安装与启动
 
-#### 方式一：直接运行编译产物
+#### 方式一：Windows 安装包（推荐）
+- 直接下载并运行 `MouseRoaming-Setup-<version>-x64.exe`（支持繁体中文／简体中文／英文安装向导、开机自动启动并常驻系统托盘、自动配置 Windows 防火墙放行规则与完整卸载），或解压免安装版 `MouseRoaming-<version>-windows-x64-portable.zip`。
+- 本地自行构建 Windows 安装程序与免安装压缩包（需安装 [Inno Setup 6](https://jrsoftware.org/isinfo.php)，可通过 `winget install --id JRSoftware.InnoSetup -e` 安装）：
+```powershell
+.\scripts\build-windows-installer.ps1
+# 产物位于 dist\：
+# - MouseRoaming-Setup-<version>-x64.exe
+# - MouseRoaming-<version>-windows-x64-portable.zip
+# - SHA256SUMS.txt
+```
+
+#### 方式二：直接运行编译产物
 ```bash
 cargo build --release
 # 运行可执行程序
 ./target/release/mouseroaming
 ```
 
-#### 方式二：命令行与后台服务模式
+#### 方式三：命令行与后台服务模式
 ```bash
 # 作为主控端 (Server / 分享实体键鼠)
 mouseroaming --role server --port 24850
 
 # 作为受控端 (Client / 接收输入)
 mouseroaming --role client --connect 192.168.1.100:24850
+
+# 启动时直接最小化常驻系统托盘／菜单栏
+mouseroaming --minimized
 
 # 无 GUI 窗口后台运行 (Daemon / Headless)
 mouseroaming --headless --role client --connect 192.168.1.100:24850
