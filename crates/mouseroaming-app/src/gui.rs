@@ -94,7 +94,11 @@ impl MouseRoamingGui {
             draft_config,
             manual_connect_addr,
             manual_bluetooth_addr,
+<<<<<<< HEAD
             window_visible: initial_visible,
+=======
+            window_visible: true,
+>>>>>>> 91cf2d2715b3cf8c17741184dbb4dfaca9b8daea
             quitting: false,
             status_banner: None,
             drag_layout: None,
@@ -142,9 +146,14 @@ impl eframe::App for MouseRoamingGui {
             ctx.send_viewport_cmd(egui::ViewportCommand::Visible(false));
         }
 
+<<<<<<< HEAD
         // When window close is requested ([X]), cancel exit and hide to background tray / menu bar
         // unless the user explicitly clicked Quit in the tray menu.
         if !self.quitting && ctx.input(|i| i.viewport().close_requested()) {
+=======
+        // When window close is requested ([X]), cancel exit and hide to background tray / menu bar unless explicitly quitting
+        if ctx.input(|i| i.viewport().close_requested()) && !self.quitting {
+>>>>>>> 91cf2d2715b3cf8c17741184dbb4dfaca9b8daea
             ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
             self.window_visible = false;
             ctx.send_viewport_cmd(egui::ViewportCommand::Visible(false));
@@ -195,6 +204,7 @@ impl eframe::App for MouseRoamingGui {
 
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     if ui.button("結束").clicked() {
+                        self.quitting = true;
                         self.engine.shutdown();
                         ctx.send_viewport_cmd(egui::ViewportCommand::Close);
                     }
